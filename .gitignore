@@ -1,0 +1,11 @@
+.env
+.venv/
+.uv-cache/
+.pytest-cache/
+.pytest_cache/
+.pytest-tmp/
+pytest-cache-files-*
+.tmp/
+data/
+__pycache__/
+*.pyc
