@@ -65,7 +65,8 @@ class BaseChatProvider(ABC):
         instruction = {
             "role": "system",
             "content": (
-                "Return valid JSON only. Do not wrap it in markdown. "
+                "Return one JSON object instance only. Do not wrap it in markdown. "
+                "Do not repeat, explain, or restate the schema itself. "
                 f"Target schema: {json.dumps(schema, sort_keys=True)}"
             ),
         }

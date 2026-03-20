@@ -127,9 +127,7 @@ def test_pipeline_run_supports_counterfactual_override() -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["world_state"]["market_probability"] == 0.72
-    assert body["world_state"]["top_unknowns"] == [
-        "Fed speakers turn hawkish before the release."
-    ]
+    assert body["world_state"]["top_unknowns"] == ["Fed speakers turn hawkish before the release."]
     assert body["scenario"]["run_type"] == "counterfactual"
     assert body["scenario"]["market_probability"] == 0.72
     assert body["scenario"]["trace_json"]["counterfactual_override"]["market_probability"] == 0.72

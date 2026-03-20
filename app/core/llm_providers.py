@@ -25,10 +25,16 @@ class GroqChatProvider(BaseChatProvider):
         from groq import AsyncGroq
 
         client = AsyncGroq(api_key=self.api_key)
+        request_kwargs: dict[str, Any] = {
+            "model": self.model,
+            "messages": cast(Any, self.json_messages(messages, schema)),
+            "temperature": 0,
+        }
+        if schema is not None:
+            request_kwargs["response_format"] = {"type": "json_object"}
+
         response = await client.chat.completions.create(
-            model=self.model,
-            messages=cast(Any, self.json_messages(messages, schema)),
-            temperature=0,
+            **request_kwargs,
         )
         output_text = response.choices[0].message.content or ""
         return ProviderResult(
@@ -104,11 +110,15 @@ class OpenAIChatProvider(BaseChatProvider):
         from openai import AsyncOpenAI
 
         client = AsyncOpenAI(api_key=self.api_key)
-        response = await client.chat.completions.create(
-            model=self.model,
-            messages=cast(Any, self.json_messages(messages, schema)),
-            temperature=0,
-        )
+        request_kwargs: dict[str, Any] = {
+            "model": self.model,
+            "messages": cast(Any, self.json_messages(messages, schema)),
+            "temperature": 0,
+        }
+        if schema is not None:
+            request_kwargs["response_format"] = {"type": "json_object"}
+
+        response = await client.chat.completions.create(**request_kwargs)
         output_text = response.choices[0].message.content or ""
         return ProviderResult(
             provider=self.name,

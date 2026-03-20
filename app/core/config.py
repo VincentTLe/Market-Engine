@@ -67,10 +67,18 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite+aiosqlite:///./data/mse.db"
     chroma_persist_directory: str = "./data/chroma"
+    pipeline_manifest_directory: str = "./data/manifests"
 
     log_level: str = "INFO"
     fetch_interval_minutes: int = 30
     max_tracked_markets: int = 20
+    demo_max_markets: int = 4
+    demo_trade_limit: int = 20
+    demo_snapshot_history_limit: int = 4
+    demo_evidence_limit: int = 4
+    demo_feed_items_per_source: int = 5
+    llm_retry_max_attempts: int = 2
+    llm_rate_limit_cooldown_seconds: int = 60
 
     @property
     def family_config(self) -> Mapping[str, FamilyConfig]:

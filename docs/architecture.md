@@ -127,7 +127,9 @@ foundation plus live ingestion and LLM-backed scenario reasoning:
 - DB-backed scenario batch runs with daily logs
 - LLM-driven scenario engine using versioned prompt templates
 - evaluation helpers
-- API/dashboard skeletons
+- DB-backed FastAPI catalog, trace, replay, and daily-log endpoints
+- a multipage Streamlit market lab with walkthrough, diff, counterfactual, replay,
+  evidence, debate, and pipeline views
 
 What is still missing:
 

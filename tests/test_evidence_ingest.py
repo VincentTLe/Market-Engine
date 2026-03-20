@@ -15,7 +15,7 @@ from app.ingest.macro import FredClient, FredSeriesDefinition
 from app.ingest.polymarket.normalize import normalize_market
 from app.ingest.polymarket.schemas import GammaMarketPayload
 from app.ingest.polymarket.store import load_tracked_markets, upsert_markets
-from app.ingest.rss import RssFeedEntry, RssSourceDefinition, parse_feed
+from app.ingest.rss import RssFeedClient, RssFeedEntry, RssSourceDefinition, parse_feed
 from app.ingest.rss.sources import RSS_SOURCE_REGISTRY
 from app.jobs.fetch_evidence import fetch_and_store_evidence
 from app.world_state.types import EvidenceItem
@@ -76,6 +76,54 @@ def test_parse_feed_parses_rss_items() -> None:
 
 
 @pytest.mark.asyncio
+async def test_rss_feed_client_follows_redirects() -> None:
+    xml_text = """\
+    <rss version="2.0">
+      <channel>
+        <item>
+          <title>Redirected feed item</title>
+          <link>https://example.com/item</link>
+          <guid>redirect-1</guid>
+        </item>
+      </channel>
+    </rss>
+    """
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(str(request.url))
+        if request.url.path == "/redirect":
+            return httpx.Response(
+                308,
+                headers={"Location": "https://feeds.example.com/final.xml"},
+            )
+        if request.url.path == "/final.xml":
+            return httpx.Response(200, text=xml_text)
+        raise AssertionError(f"Unexpected request: {request.url}")
+
+    async with _mock_client(handler, base_url="https://feeds.example.com") as http_client:
+        client = RssFeedClient(http_client=http_client)
+        entries = await client.fetch_entries(
+            RssSourceDefinition(
+                key="redirected",
+                feed_url="https://feeds.example.com/redirect",
+                authority_score=0.8,
+                market_families=["us_macro"],
+                default_keywords=["test"],
+                publisher="Redirected Feed",
+            ),
+            limit=5,
+        )
+
+    assert len(entries) == 1
+    assert entries[0].entry_id == "redirect-1"
+    assert calls == [
+        "https://feeds.example.com/redirect",
+        "https://feeds.example.com/final.xml",
+    ]
+
+
+@pytest.mark.asyncio
 async def test_fred_client_builds_candidates_from_latest_observation() -> None:
     settings = Settings(fred_api_key="test-key", fred_base_url="https://api.stlouisfed.org")
     payload = {
@@ -120,9 +168,9 @@ async def test_fetch_evidence_persists_and_retrieves_relevant_market_evidence(
         "conditionId": "0x" + ("1" * 64),
         "slug": "cpi-below-expectations",
         "description": "Macro binary market",
-        "outcomes": "[\"Yes\", \"No\"]",
-        "outcomePrices": "[\"0.46\", \"0.54\"]",
-        "clobTokenIds": "[\"100\", \"200\"]",
+        "outcomes": '["Yes", "No"]',
+        "outcomePrices": '["0.46", "0.54"]',
+        "clobTokenIds": '["100", "200"]',
         "active": True,
         "closed": False,
         "enableOrderBook": True,

@@ -38,16 +38,20 @@ async def fetch_and_store_scenarios(
     history_limit: int = DEFAULT_SNAPSHOT_HISTORY_LIMIT,
     evidence_limit: int = DEFAULT_EVIDENCE_LIMIT,
     trade_limit: int = DEFAULT_TRADE_FETCH_LIMIT,
+    tracked_market_limit: int | None = None,
+    market_families: tuple[MarketFamilyName, ...] | None = None,
 ) -> tuple[int, int, int]:
     settings = get_settings()
     engine = scenario_engine or ScenarioEngine()
     logger = get_logger(job="run_scenarios")
+    market_limit = tracked_market_limit or settings.max_tracked_markets
+    families = market_families or TARGET_MARKET_FAMILIES
 
     async with session_scope() as session:
         tracked_markets = await load_tracked_markets(
             session,
-            limit=settings.max_tracked_markets,
-            market_families=TARGET_MARKET_FAMILIES,
+            limit=market_limit,
+            market_families=families,
         )
 
     stored_count = 0

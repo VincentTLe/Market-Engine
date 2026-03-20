@@ -60,15 +60,33 @@ async def _fetch_rss_candidates(
     tracked_families: set[str],
     limit_per_source: int,
 ) -> list[EvidenceCandidate]:
+    logger = get_logger(job="fetch_evidence", source="rss")
     sources = sources_for_market_families(tracked_families)
     if not sources:
         return []
 
-    feed_entries = await asyncio.gather(
-        *(client.fetch_entries(source, limit=limit_per_source) for source in sources)
+    feed_results = await asyncio.gather(
+        *(client.fetch_entries(source, limit=limit_per_source) for source in sources),
+        return_exceptions=True,
     )
     candidates: list[EvidenceCandidate] = []
-    for source, entries in zip(sources, feed_entries, strict=True):
+    for source, entries in zip(sources, feed_results, strict=True):
+        if isinstance(entries, Exception):
+            logger.warning(
+                "rss_source_failed",
+                source_key=source.key,
+                publisher=source.publisher,
+                error=str(entries),
+            )
+            continue
+        if not isinstance(entries, list):
+            logger.warning(
+                "rss_source_failed",
+                source_key=source.key,
+                publisher=source.publisher,
+                error=f"unexpected result type: {type(entries).__name__}",
+            )
+            continue
         candidates.extend(normalize_rss_entry(entry, source=source) for entry in entries)
     return candidates
 
@@ -79,12 +97,14 @@ async def fetch_and_store_evidence(
     fred_client: FredClient | None,
     semantic_index: SupportsEvidenceSemanticIndex,
     limit_per_source: int = DEFAULT_FEED_ITEMS_PER_SOURCE,
+    tracked_market_limit: int | None = None,
 ) -> tuple[int, int, int, int]:
     settings = get_settings()
+    market_limit = tracked_market_limit or settings.max_tracked_markets
     async with session_scope() as session:
         tracked_markets = await load_tracked_markets(
             session,
-            limit=settings.max_tracked_markets,
+            limit=market_limit,
             market_families=TARGET_MARKET_FAMILIES,
         )
 
@@ -124,6 +144,7 @@ async def main() -> None:
                         rss_client=rss_client,
                         fred_client=fred_client,
                         semantic_index=semantic_index,
+                        tracked_market_limit=settings.max_tracked_markets,
                     )
                 )
         else:
@@ -131,6 +152,7 @@ async def main() -> None:
                 rss_client=rss_client,
                 fred_client=None,
                 semantic_index=semantic_index,
+                tracked_market_limit=settings.max_tracked_markets,
             )
 
     logger.info(

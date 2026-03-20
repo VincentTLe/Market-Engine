@@ -38,7 +38,31 @@ uv run python -m app.jobs.fetch_markets
 uv run python -m app.jobs.fetch_snapshots
 uv run python -m app.jobs.fetch_evidence
 uv run python -m app.jobs.run_scenarios
+uv run streamlit run app/dashboard/app.py
 ```
+
+## Interactive App
+
+The Streamlit app is now a visual market lab, not just a thin admin page.
+
+It gives you:
+
+- a market picker with family/search filters
+- a mission-control overview for the selected market
+- a demo walkthrough that explains the pipeline step by step
+- a scenario diff lab for comparing two stored runs
+- a counterfactual studio for interactive what-if reruns
+- evidence and debate trace inspection
+- replay charts and recent pipeline manifests
+
+Launch it locally:
+
+```bash
+uv run streamlit run app/dashboard/app.py
+```
+
+Default Streamlit config now binds to `0.0.0.0:8501`, so the app is easier to
+open from IDE port forwarding as well as a local browser.
 
 ## Stack
 

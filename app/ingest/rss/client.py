@@ -128,6 +128,7 @@ class RssFeedClient:
                 "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml",
                 "User-Agent": DEFAULT_USER_AGENT,
             },
+            follow_redirects=True,
             timeout=DEFAULT_TIMEOUT_SECONDS,
         )
 
@@ -147,7 +148,7 @@ class RssFeedClient:
         *,
         limit: int,
     ) -> list[RssFeedEntry]:
-        response = await self._client.get(source.feed_url)
+        response = await self._client.get(source.feed_url, follow_redirects=True)
         response.raise_for_status()
         entries = parse_feed(response.text)
         return entries[:limit]

@@ -5,9 +5,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, status
 
+from app.api.router import build_api_router
 from app.api.schemas import PipelineRunRequest, PipelineRunResponse
 from app.core.config import FamilyConfig, Settings, get_settings
 from app.core.logging import configure_logging, get_logger
+from app.db.session import init_db
 from app.flow.analyzer import analyze_flow
 from app.flow.classifier import classify_flow
 from app.flow.types import OrderBookSnapshot
@@ -19,6 +21,7 @@ from app.world_state.builder import build_world_state
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
+    await init_db()
     get_logger(component="api").info("api_startup")
     yield
 
@@ -109,6 +112,7 @@ def create_app(*, scenario_engine: ScenarioEngine | None = None) -> FastAPI:
             scenario=scenario,
         )
 
+    app.include_router(build_api_router())
     return app
 
 

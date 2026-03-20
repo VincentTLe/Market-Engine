@@ -83,6 +83,13 @@ def _build_scenario_json(scenario: ScenarioOutput) -> dict[str, object]:
     }
 
 
+def _extract_counterfactual_override(scenario: ScenarioOutput) -> dict[str, object] | None:
+    override = scenario.trace_json.get("counterfactual_override")
+    if not isinstance(override, dict):
+        return None
+    return dict(override)
+
+
 async def create_scenario_run_record(
     session: AsyncSession,
     *,
@@ -105,6 +112,7 @@ async def create_scenario_run_record(
         scenario_json=_build_scenario_json(scenario),
         critique_json={"change_my_mind": list(scenario.change_my_mind)},
         trace_json=dict(scenario.trace_json),
+        counterfactual_override=_extract_counterfactual_override(scenario),
         models_used=dict(scenario.models_used),
     )
     session.add(record)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import cast
 
@@ -27,6 +28,8 @@ US_MACRO_KEYWORDS = frozenset(
         "fomc",
         "pce",
         "payroll",
+        "payrolls",
+        "nonfarm",
         "unemployment",
         "jobs report",
         "gdp",
@@ -35,6 +38,9 @@ US_MACRO_KEYWORDS = frozenset(
         "yield",
         "tariff",
         "rate cut",
+        "rate hike",
+        "powell",
+        "dot plot",
     }
 )
 CRYPTO_KEYWORDS = frozenset(
@@ -44,13 +50,23 @@ CRYPTO_KEYWORDS = frozenset(
         "ethereum",
         "eth",
         "solana",
-        "sol",
         "doge",
+        "dogecoin",
         "xrp",
         "crypto",
-        "coin",
         "memecoin",
         "stablecoin",
+        "stablecoins",
+        "blockchain",
+        "onchain",
+        "on-chain",
+        "defi",
+        "web3",
+        "coinbase",
+        "binance",
+        "kraken",
+        "halving",
+        "staking",
     }
 )
 AI_MEGACAP_KEYWORDS = frozenset(
@@ -60,6 +76,10 @@ AI_MEGACAP_KEYWORDS = frozenset(
         "xai",
         "grok",
         "gemini",
+        "chatgpt",
+        "gpt",
+        "claude",
+        "llama",
         "nvidia",
         "microsoft",
         "meta",
@@ -68,11 +88,29 @@ AI_MEGACAP_KEYWORDS = frozenset(
         "amazon",
         "apple",
         "tesla",
-        "ai ",
         "artificial intelligence",
-        "chip",
+        "llm",
+        "cuda",
+        "blackwell",
+        "datacenter",
+        "data center",
+        "inference",
+        "training",
+        "semiconductor",
+        "semiconductors",
+        "gpu",
     }
 )
+
+
+def _contains_term(haystack: str, term: str) -> bool:
+    if " " in term or "-" in term:
+        return term in haystack
+    return re.search(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])", haystack) is not None
+
+
+def _score_family(haystack: str, keywords: frozenset[str]) -> int:
+    return sum(1 for keyword in keywords if _contains_term(haystack, keyword))
 
 
 def _parse_iso_datetime(value: str | None) -> datetime | None:
@@ -90,13 +128,19 @@ def infer_market_family(
     slug: str | None = None,
 ) -> MarketFamilyName:
     haystack = f"{question} {slug or ''}".lower()
-    if any(keyword in haystack for keyword in US_MACRO_KEYWORDS):
-        return "us_macro"
-    if any(keyword in haystack for keyword in CRYPTO_KEYWORDS):
-        return "crypto"
-    if any(keyword in haystack for keyword in AI_MEGACAP_KEYWORDS):
-        return "ai_megacap"
-    return "other"
+    scores: dict[MarketFamilyName, int] = {
+        "us_macro": _score_family(haystack, US_MACRO_KEYWORDS),
+        "crypto": _score_family(haystack, CRYPTO_KEYWORDS),
+        "ai_megacap": _score_family(haystack, AI_MEGACAP_KEYWORDS),
+    }
+    winner, score = max(scores.items(), key=lambda item: (item[1], item[0]))
+    if score <= 0:
+        return "other"
+    if list(scores.values()).count(score) > 1:
+        for family in ("us_macro", "crypto", "ai_megacap"):
+            if scores[family] == score:
+                return family
+    return winner
 
 
 def normalize_market(payload: GammaMarketPayload) -> PolymarketMarket:
